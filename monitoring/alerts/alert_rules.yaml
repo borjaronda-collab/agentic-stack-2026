@@ -1,0 +1,61 @@
+groups:
+  - name: agent_alerts
+    interval: 30s
+    rules:
+      - alert: AgentHighErrorRate
+        expr: |
+          rate(agent_errors_total[5m]) / rate(agent_requests_total[5m]) > 0.05
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Agent error rate is high ({{ $labels.agent_name }})"
+          description: "Error rate is {{ $value | humanizePercentage }} for agent {{ $labels.agent_name }}."
+
+      - alert: AgentHighLatencyP95
+        expr: |
+          histogram_quantile(0.95, rate(agent_request_duration_seconds_bucket[5m])) > 10
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Agent P95 latency is high"
+          description: "P95 latency is {{ $value | humanizeDuration }} for agent {{ $labels.agent_name }}."
+
+      - alert: AgentHighTokenUsage
+        expr: |
+          rate(agent_llm_tokens_total[1h]) > 100000
+        for: 10m
+        labels:
+          severity: info
+        annotations:
+          summary: "Agent LLM token usage is high"
+          description: "Token rate is {{ $value }}/hr for model {{ $labels.model }}."
+
+      - alert: AgentDown
+        expr: up{job="agent-service"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Agent service is down"
+          description: "Agent service {{ $labels.instance }} has been down for 1 minute."
+
+      - alert: AgentHighMemoryUsage
+        expr: process_resident_memory_bytes{job="agent-service"} > 2e9
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Agent service high memory usage"
+          description: "Memory usage is {{ $value | humanize1024 }}B."
+
+      - alert: NoAgentRequestsReceived
+        expr: |
+          rate(agent_requests_total[10m]) == 0
+        for: 15m
+        labels:
+          severity: info
+        annotations:
+          summary: "No agent requests in 15 minutes"
+          description: "Agent {{ $labels.agent_name }} has received no requests recently."

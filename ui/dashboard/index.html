@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Agentic Stack 2026 — Dashboard</title>
+    <style>
+        :root {
+            --bg: #0f0f1a;
+            --surface: #1a1a2e;
+            --border: #2d2d44;
+            --accent: #6366f1;
+            --green: #22c55e;
+            --yellow: #eab308;
+            --red: #ef4444;
+            --text: #e2e8f0;
+            --muted: #94a3b8;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { background: var(--bg); color: var(--text); font-family: 'Inter', system-ui, sans-serif; }
+        .header { background: var(--surface); border-bottom: 1px solid var(--border); padding: 16px 24px; display: flex; align-items: center; gap: 12px; }
+        .header h1 { font-size: 1.2rem; font-weight: 600; }
+        .header .badge { background: var(--accent); color: white; padding: 2px 8px; border-radius: 4px; font-size: 0.75rem; }
+        .main { padding: 24px; max-width: 1400px; margin: 0 auto; }
+        .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 24px; }
+        .grid-2 { display: grid; grid-template-columns: 2fr 1fr; gap: 16px; margin-bottom: 24px; }
+        .card { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 20px; }
+        .card h3 { font-size: 0.875rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 8px; }
+        .metric-value { font-size: 2rem; font-weight: 700; }
+        .metric-delta { font-size: 0.875rem; margin-top: 4px; }
+        .delta-up { color: var(--green); }
+        .delta-down { color: var(--red); }
+        .status-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; margin-right: 6px; }
+        .status-ok { background: var(--green); }
+        .status-warn { background: var(--yellow); }
+        .status-error { background: var(--red); }
+        table { width: 100%; border-collapse: collapse; }
+        th { text-align: left; padding: 8px 12px; color: var(--muted); font-size: 0.75rem; text-transform: uppercase; border-bottom: 1px solid var(--border); }
+        td { padding: 10px 12px; font-size: 0.875rem; border-bottom: 1px solid #1f1f30; }
+        tr:hover td { background: #222238; }
+        .badge-success { color: var(--green); background: rgba(34, 197, 94, 0.1); padding: 2px 8px; border-radius: 4px; font-size: 0.75rem; }
+        .badge-error { color: var(--red); background: rgba(239, 68, 68, 0.1); padding: 2px 8px; border-radius: 4px; font-size: 0.75rem; }
+        .progress-bar { width: 100%; height: 6px; background: var(--border); border-radius: 3px; overflow: hidden; margin-top: 8px; }
+        .progress-fill { height: 100%; background: var(--accent); border-radius: 3px; transition: width 0.5s; }
+        .chart-placeholder { height: 200px; display: flex; align-items: flex-end; gap: 4px; padding-top: 16px; }
+        .bar { flex: 1; background: var(--accent); border-radius: 4px 4px 0 0; opacity: 0.8; transition: opacity 0.2s; }
+        .bar:hover { opacity: 1; }
+        footer { text-align: center; padding: 24px; color: var(--muted); font-size: 0.75rem; }
+        @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
+        .live-indicator { display: flex; align-items: center; gap: 6px; font-size: 0.75rem; color: var(--green); }
+        .live-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); animation: pulse 2s infinite; }
+    </style>
+</head>
+<body>
+
+<header class="header">
+    <span style="font-size: 1.5rem">🤖</span>
+    <h1>Agentic Stack 2026</h1>
+    <span class="badge">LIVE</span>
+    <div style="margin-left: auto; display: flex; align-items: center; gap: 16px;">
+        <div class="live-indicator">
+            <span class="live-dot"></span>
+            <span id="last-update">Updating...</span>
+        </div>
+        <button onclick="refreshData()" style="background: var(--accent); color: white; border: none; padding: 6px 16px; border-radius: 6px; cursor: pointer; font-size: 0.875rem;">
+            ↻ Refresh
+        </button>
+    </div>
+</header>
+
+<main class="main">
+    <!-- KPI Cards -->
+    <div class="grid-4">
+        <div class="card">
+            <h3>Active Agents</h3>
+            <div class="metric-value" id="active-agents">—</div>
+            <div class="metric-delta delta-up" id="agents-delta">+1 from last min</div>
+        </div>
+        <div class="card">
+            <h3>Requests / min</h3>
+            <div class="metric-value" id="req-per-min">—</div>
+            <div class="metric-delta delta-up" id="rpm-delta">▲ trending up</div>
+        </div>
+        <div class="card">
+            <h3>Avg Latency</h3>
+            <div class="metric-value" id="avg-latency">—</div>
+            <div class="metric-delta" id="latency-delta" style="color: var(--muted)">p95 — ms</div>
+        </div>
+        <div class="card">
+            <h3>Cost Today</h3>
+            <div class="metric-value" id="cost-today">—</div>
+            <div class="metric-delta" id="budget-pct" style="color: var(--muted)">of $100 budget</div>
+        </div>
+    </div>
+
+    <!-- Latency Chart + Agent Health -->
+    <div class="grid-2">
+        <div class="card">
+            <h3>Latency Trend (simulated)</h3>
+            <div class="chart-placeholder" id="latency-chart"></div>
+            <div style="display: flex; gap: 16px; margin-top: 12px; font-size: 0.75rem; color: var(--muted);">
+                <span style="color: var(--accent)">■</span> p50
+                <span style="color: var(--yellow)">■</span> p95
+                <span style="color: var(--red)">■</span> p99
+            </div>
+        </div>
+        <div class="card">
+            <h3>Agent Health</h3>
+            <div id="agent-health" style="display: flex; flex-direction: column; gap: 12px; margin-top: 8px;"></div>
+        </div>
+    </div>
+
+    <!-- Request Log -->
+    <div class="card" style="margin-bottom: 24px;">
+        <h3 style="margin-bottom: 16px;">Recent Requests</h3>
+        <table>
+            <thead>
+                <tr>
+                    <th>Time</th>
+                    <th>Agent</th>
+                    <th>Model</th>
+                    <th>Latency</th>
+                    <th>Tokens</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody id="request-log"></tbody>
+        </table>
+    </div>
+
+    <!-- Model Usage -->
+    <div class="card">
+        <h3 style="margin-bottom: 16px;">Model Usage Today</h3>
+        <div id="model-usage"></div>
+    </div>
+</main>
+
+<footer>
+    Agentic Stack 2026 · Built with ❤️ · 
+    <a href="/docs" style="color: var(--accent)">Docs</a> · 
+    <a href="/metrics" style="color: var(--accent)">Prometheus Metrics</a>
+</footer>
+
+<script>
+const agents = ["ResearchAgent", "RAGAgent", "ConversationAgent", "AnalysisAgent"];
+const models = ["gpt-4o", "gpt-4o-mini", "claude-3-5-sonnet"];
+
+function rand(min, max) { return Math.floor(Math.random() * (max - min + 1)) + min; }
+function randFloat(min, max) { return (Math.random() * (max - min) + min).toFixed(2); }
+
+function refreshData() {
+    const now = new Date().toLocaleTimeString();
+    document.getElementById("last-update").textContent = `Updated ${now}`;
+
+    // KPIs
+    document.getElementById("active-agents").textContent = rand(3, 12);
+    document.getElementById("req-per-min").textContent = rand(45, 120);
+    const latency = rand(800, 2500);
+    document.getElementById("avg-latency").textContent = latency + "ms";
+    document.getElementById("latency-delta").textContent = `p95 ${rand(2000, 4000)}ms`;
+    const cost = randFloat(2, 15);
+    document.getElementById("cost-today").textContent = `$${cost}`;
+    document.getElementById("budget-pct").textContent = `${(cost/100*100).toFixed(1)}% of $100 budget`;
+
+    // Latency chart
+    const chart = document.getElementById("latency-chart");
+    chart.innerHTML = "";
+    for (let i = 0; i < 30; i++) {
+        const h = rand(20, 90);
+        const color = h > 70 ? "#ef4444" : h > 50 ? "#eab308" : "#6366f1";
+        chart.innerHTML += `<div class="bar" style="height:${h}%;background:${color}" title="${h*30}ms"></div>`;
+    }
+
+    // Agent health
+    const healthDiv = document.getElementById("agent-health");
+    const statuses = ["ok","ok","ok","warn"];
+    healthDiv.innerHTML = agents.map((a, i) => {
+        const st = statuses[rand(0, 3)];
+        return `<div style="display:flex;align-items:center;justify-content:space-between;">
+            <div><span class="status-dot status-${st}"></span><strong>${a}</strong></div>
+            <div style="font-size:0.75rem;color:var(--muted)">${rand(10,500)} req · ${rand(1,120)}m uptime</div>
+        </div>`;
+    }).join("");
+
+    // Request log
+    const tbody = document.getElementById("request-log");
+    const rows = [];
+    for (let i = 0; i < 10; i++) {
+        const success = Math.random() > 0.1;
+        const t = new Date(Date.now() - i * 15000).toLocaleTimeString();
+        rows.push(`<tr>
+            <td>${t}</td>
+            <td>${agents[rand(0,3)]}</td>
+            <td>${models[rand(0,2)]}</td>
+            <td>${rand(200,4000)}ms</td>
+            <td>${rand(100,2000)}</td>
+            <td><span class="${success ? 'badge-success' : 'badge-error'}">${success ? 'success' : 'error'}</span></td>
+        </tr>`);
+    }
+    tbody.innerHTML = rows.join("");
+
+    // Model usage
+    const modelData = [
+        { name: "gpt-4o", req: rand(800, 1500), cost: randFloat(5, 12) },
+        { name: "gpt-4o-mini", req: rand(2000, 4000), cost: randFloat(0.5, 2) },
+        { name: "claude-3-5-sonnet", req: rand(100, 400), cost: randFloat(1, 5) },
+    ];
+    const maxReq = Math.max(...modelData.map(m => m.req));
+    document.getElementById("model-usage").innerHTML = modelData.map(m => `
+        <div style="margin-bottom: 16px;">
+            <div style="display:flex;justify-content:space-between;margin-bottom:4px;">
+                <span>${m.name}</span>
+                <span style="color:var(--muted)">${m.req} req · $${m.cost}</span>
+            </div>
+            <div class="progress-bar"><div class="progress-fill" style="width:${m.req/maxReq*100}%"></div></div>
+        </div>
+    `).join("");
+}
+
+// Initial load + auto-refresh
+refreshData();
+setInterval(refreshData, 30000);
+</script>
+</body>
+</html>

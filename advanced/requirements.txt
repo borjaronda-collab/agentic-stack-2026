@@ -1,0 +1,7 @@
+sqlalchemy>=2.0
+aiohttp>=3.9
+redis>=5.0
+tiktoken>=0.7
+opentelemetry-api>=1.24
+opentelemetry-sdk>=1.24
+opentelemetry-exporter-otlp-proto-grpc>=1.24
