@@ -1,0 +1,71 @@
+{
+  "__inputs": [{"name": "DS_PROMETHEUS", "label": "Prometheus", "type": "datasource", "pluginId": "prometheus"}],
+  "__requires": [{"type": "grafana", "id": "grafana", "name": "Grafana", "version": "10.0.0"}],
+  "id": null,
+  "uid": "agentic-stack-2026",
+  "title": "Agentic Stack 2026 - Agent Monitoring",
+  "tags": ["ai", "agents", "llm"],
+  "timezone": "browser",
+  "schemaVersion": 38,
+  "version": 1,
+  "refresh": "30s",
+  "time": {"from": "now-1h", "to": "now"},
+  "panels": [
+    {
+      "id": 1,
+      "title": "Request Rate",
+      "type": "timeseries",
+      "gridPos": {"x": 0, "y": 0, "w": 8, "h": 8},
+      "targets": [{"datasource": {"type": "prometheus"}, "expr": "rate(agent_requests_total[5m])", "legendFormat": "{{agent_name}} - {{status}}"}],
+      "fieldConfig": {"defaults": {"unit": "reqps", "color": {"mode": "palette-classic"}}}
+    },
+    {
+      "id": 2,
+      "title": "P95 Latency",
+      "type": "timeseries",
+      "gridPos": {"x": 8, "y": 0, "w": 8, "h": 8},
+      "targets": [{"datasource": {"type": "prometheus"}, "expr": "histogram_quantile(0.95, rate(agent_request_duration_seconds_bucket[5m]))", "legendFormat": "P95 {{agent_name}}"}],
+      "fieldConfig": {"defaults": {"unit": "s"}}
+    },
+    {
+      "id": 3,
+      "title": "Error Rate",
+      "type": "timeseries",
+      "gridPos": {"x": 16, "y": 0, "w": 8, "h": 8},
+      "targets": [{"datasource": {"type": "prometheus"}, "expr": "rate(agent_errors_total[5m])", "legendFormat": "{{agent_name}} - {{error_type}}"}],
+      "fieldConfig": {"defaults": {"unit": "reqps", "color": {"fixedColor": "red", "mode": "fixed"}}}
+    },
+    {
+      "id": 4,
+      "title": "Token Usage Rate",
+      "type": "timeseries",
+      "gridPos": {"x": 0, "y": 8, "w": 12, "h": 8},
+      "targets": [{"datasource": {"type": "prometheus"}, "expr": "rate(agent_llm_tokens_total[5m])", "legendFormat": "{{model}} - {{token_type}}"}],
+      "fieldConfig": {"defaults": {"unit": "short"}}
+    },
+    {
+      "id": 5,
+      "title": "Active Sessions",
+      "type": "stat",
+      "gridPos": {"x": 12, "y": 8, "w": 6, "h": 4},
+      "targets": [{"datasource": {"type": "prometheus"}, "expr": "sum(agent_active_sessions)", "legendFormat": "Active Sessions"}],
+      "fieldConfig": {"defaults": {"unit": "short"}}
+    },
+    {
+      "id": 6,
+      "title": "LLM Call P95 Latency",
+      "type": "stat",
+      "gridPos": {"x": 18, "y": 8, "w": 6, "h": 4},
+      "targets": [{"datasource": {"type": "prometheus"}, "expr": "histogram_quantile(0.95, rate(agent_llm_call_duration_seconds_bucket[5m]))", "legendFormat": "LLM P95"}],
+      "fieldConfig": {"defaults": {"unit": "s"}}
+    },
+    {
+      "id": 7,
+      "title": "Tool Call Success Rate",
+      "type": "gauge",
+      "gridPos": {"x": 12, "y": 12, "w": 12, "h": 4},
+      "targets": [{"datasource": {"type": "prometheus"}, "expr": "rate(agent_tool_calls_total{status='success'}[5m]) / rate(agent_tool_calls_total[5m])", "legendFormat": "{{tool_name}}"}],
+      "fieldConfig": {"defaults": {"unit": "percentunit", "min": 0, "max": 1, "thresholds": {"steps": [{"value": 0, "color": "red"}, {"value": 0.9, "color": "yellow"}, {"value": 0.99, "color": "green"}]}}}
+    }
+  ]
+}
